@@ -26,17 +26,18 @@ void main() {
   });
   test('Location labels distinguish nearby acupoints in Vietnamese', () {
     expect(acupointLocationLabel('26'), 'Giữa hai lông mày');
-    expect(acupointLocationLabel('14'), 'Sau tai');
+    expect(acupointLocationLabel('14'), contains('dái tai'));
     expect(acupointLocationLabel('55'), 'Sau tai');
-    expect(acupointLocationLabel('0').toLowerCase(), contains('mặt bên'));
-    expect(acupointLocationLabel('62'), contains('môi trên'));
+    expect(acupointLocationLabel('0'), contains('bình tai'));
+    expect(acupointLocationLabel('62'), contains('hàm'));
     expect(acupointLocationLabel('0'), isNot(acupointLocationLabel('62')));
     expect(
       acupointLocationLabel('1').toLowerCase(),
-      contains('đường giữa mặt'),
+      contains('giữa sống mũi'),
     );
-    expect(acupointLocationLabel('37'), contains('phải'));
-    expect(acupointLocationLabel('41'), contains('trái'));
+    // Trái/phải là của người bệnh, không phải của hình.
+    expect(acupointLocationLabel('37'), contains('trái'));
+    expect(acupointLocationLabel('41'), contains('phải'));
     expect(acupointLocationLabel('unknown'), 'Huyệt unknown trên gương mặt');
   });
 

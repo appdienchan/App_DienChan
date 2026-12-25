@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'bqc_digitized.dart';
 import 'bqc_grid_reference.dart';
+import 'dien_chan_safety.dart';
 
 const bqcLandmarkSource =
     'https://dienchan.com/cap-nhat-bo-huyet-moc-bqc-va-do-hinh-bo-huyet-bqc-dien-chan-dieu-khien-lieu-phap';
@@ -50,6 +51,9 @@ String acupointLocationLabel(String code) {
   final named = acupointCalibrations[code]?.location;
   if (named != null && named.isNotEmpty) return named;
 
+  final described = acupointLocations[code];
+  if (described != null) return described;
+
   final ref = bqcGridReferences[code];
   if (ref == null) return 'Huyệt $code trên gương mặt';
   if (ref.row == 'Sau tai') return 'Sau tai';
@@ -87,10 +91,12 @@ String? _horizontalBand(String column, String side) {
 
   letters.sort((a, b) => (_colRank[b] ?? 0).compareTo(_colRank[a] ?? 0));
   final outer = letters.first;
+  // `side` là bên của HÌNH. Hình vẽ người bệnh đối diện người xem, nên bên
+  // trái hình là bên PHẢI của người bệnh và ngược lại.
   final laterality = side == 'left'
-      ? ' trái'
-      : side == 'right'
       ? ' phải'
+      : side == 'right'
+      ? ' trái'
       : '';
   return switch (outer) {
     'O' => 'đường giữa mặt',

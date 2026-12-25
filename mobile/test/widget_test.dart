@@ -430,23 +430,79 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Xem huyệt từ phác đồ mở đúng huyệt kèm nhãn nhận diện', (
-    tester,
-  ) async {
+  Future<void> openInsomnia(WidgetTester tester) async {
     await tester.pumpWidget(const MultiDemoApp());
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).first, const Offset(0, -500));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Phác đồ điều trị bệnh'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Bồi bổ, thông khí huyết'));
-    await tester.pumpAndSettle();
-    expect(find.text('Xem huyệt'), findsWidgets);
-    await tester.tap(find.text('Xem huyệt').first);
+    expect(find.text('Gọi cấp cứu 115'), findsOneWidget);
+    await tester.ensureVisible(find.text('Mất ngủ'));
+    await tester.tap(find.text('Mất ngủ'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Huyệt 26'), findsWidgets);
-    expect(find.textContaining('Giữa hai lông mày'), findsWidgets);
+    expect(find.text('Bắt đầu phiên'), findsOneWidget);
+  }
+
+  Future<void> settle(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  testWidgets('Chưa khai sức khỏe thì hỏi trước khi bắt đầu phiên', (
+    tester,
+  ) async {
+    await openInsomnia(tester);
+    await tester.tap(find.text('Bắt đầu phiên'));
+    await settle(tester);
+    expect(find.text('Bạn có đang gặp tình trạng nào không?'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Có dấu hiệu nguy hiểm thì không vào phiên', (tester) async {
+    healthProfile.value = {};
+    addTearDown(() => healthProfile.value = null);
+    SharedPreferences.setMockInitialValues({
+      'medical_disclaimer_v1': true,
+      'health_conditions_v1': <String>[],
+    });
+    await openInsomnia(tester);
+    await tester.tap(find.text('Bắt đầu phiên'));
+    await settle(tester);
+    await tester.tap(find.text('Có dấu hiệu này'));
+    await settle(tester);
+    expect(find.text('Bạn nên đi khám trước'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Gặp huyệt cần tránh thì bật cảnh báo và bỏ qua được', (
+    tester,
+  ) async {
+    addTearDown(() => healthProfile.value = null);
+    SharedPreferences.setMockInitialValues({
+      'medical_disclaimer_v1': true,
+      'health_conditions_v1': <String>['bpMedication'],
+    });
+    await openInsomnia(tester);
+    await tester.tap(find.text('Bắt đầu phiên'));
+    await settle(tester);
+    await tester.tap(find.text('Không có, bắt đầu'));
+    await settle(tester);
+    expect(find.textContaining('Huyệt 124 (1/6)'), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      await tester.ensureVisible(find.text('Huyệt tiếp theo'));
+      await tester.tap(find.text('Huyệt tiếp theo'));
+      await settle(tester);
+    }
+    expect(find.text('Lưu ý huyệt 16'), findsOneWidget);
+    await tester.tap(find.text('Bỏ qua huyệt này'));
+    await settle(tester);
+    expect(find.text('Lưu ý huyệt 51'), findsOneWidget);
+    await tester.tap(find.text('Bỏ qua huyệt này'));
+    await settle(tester);
+    expect(find.text('Bây giờ bạn thấy thế nào?'), findsOneWidget);
+    expect(find.textContaining('16, 51'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
